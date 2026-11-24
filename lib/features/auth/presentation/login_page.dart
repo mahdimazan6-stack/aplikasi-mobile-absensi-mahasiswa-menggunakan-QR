@@ -19,6 +19,7 @@ class _LoginPageState extends State<LoginPage> {
   final _passCtrl = TextEditingController();
   UserRole _role = UserRole.mahasiswa;
   bool _hide = true;
+  bool _isLoading = false;
 
   bool get _isDosen => _role == UserRole.dosen;
 
@@ -32,6 +33,9 @@ class _LoginPageState extends State<LoginPage> {
       );
       return;
     }
+    if (_isLoading) return;
+
+    setState(() => _isLoading = true);
 
     try {
       final berhasil = await ApiService.login(id, pass);
@@ -75,6 +79,10 @@ class _LoginPageState extends State<LoginPage> {
           content: Text('Gagal menghubungkan ke ${ApiService.baseUrl}: $e'),
         ),
       );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -286,7 +294,10 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      PrimaryButton(label: 'MASUK', onPressed: _login),
+                      PrimaryButton(
+                        label: _isLoading ? 'MEMPROSES...' : 'MASUK',
+                        onPressed: _isLoading ? null : _login,
+                      ),
                     ],
                   ),
                 ),
