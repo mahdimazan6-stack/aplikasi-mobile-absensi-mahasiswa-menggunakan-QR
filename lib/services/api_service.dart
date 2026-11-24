@@ -10,27 +10,35 @@ class ApiService {
   static const String _apiBaseUrlOverride = String.fromEnvironment(
     'API_BASE_URL',
   );
-  static const String _configuredBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:8000/api',
-  );
-  static String _activeBaseUrl = kIsWeb
-      ? 'http://127.0.0.1:8000/api'
-      : _configuredBaseUrl;
+  static String _activeBaseUrl = _initialBaseUrl();
 
   static String get baseUrl => _activeBaseUrl;
 
+  static String _initialBaseUrl() {
+    if (_apiBaseUrlOverride.isNotEmpty) return _apiBaseUrlOverride;
+    if (kIsWeb) return 'http://127.0.0.1:8000/api';
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://127.0.0.1:8000/api';
+    }
+    return 'http://127.0.0.1:8000/api';
+  }
+
   static Future<bool> login(String nim, String password) async {
-    final candidates = <String>[
-      if (_apiBaseUrlOverride.isNotEmpty)
-        _configuredBaseUrl
-      else if (kIsWeb)
-        'http://127.0.0.1:8000/api'
-      else ...[
-        _configuredBaseUrl,
-        'http://192.168.1.9:8000/api',
+    final candidates = [
+      if (_apiBaseUrlOverride.isNotEmpty) _apiBaseUrlOverride,
+      if (_apiBaseUrlOverride.isEmpty && kIsWeb)
         'http://127.0.0.1:8000/api',
+      if (_apiBaseUrlOverride.isEmpty &&
+          !kIsWeb &&
+          defaultTargetPlatform == TargetPlatform.android) ...[
+        'http://127.0.0.1:8000/api',
+        'http://192.168.1.8:8000/api',
+        'http://10.0.2.2:8000/api',
       ],
+      if (_apiBaseUrlOverride.isEmpty &&
+          !kIsWeb &&
+          defaultTargetPlatform != TargetPlatform.android)
+        'http://127.0.0.1:8000/api',
     ];
 
     http.Response? response;
