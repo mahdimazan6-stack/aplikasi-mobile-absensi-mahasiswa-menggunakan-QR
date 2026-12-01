@@ -18,7 +18,7 @@ class ApiService {
     if (_apiBaseUrlOverride.isNotEmpty) return _apiBaseUrlOverride;
     if (kIsWeb) return 'http://127.0.0.1:8000/api';
     if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://127.0.0.1:8000/api';
+      return 'http://10.0.2.2:8000/api';
     }
     return 'http://127.0.0.1:8000/api';
   }
@@ -30,11 +30,8 @@ class ApiService {
         'http://127.0.0.1:8000/api',
       if (_apiBaseUrlOverride.isEmpty &&
           !kIsWeb &&
-          defaultTargetPlatform == TargetPlatform.android) ...[
-        'http://127.0.0.1:8000/api',
-        'http://192.168.1.8:8000/api',
+          defaultTargetPlatform == TargetPlatform.android)
         'http://10.0.2.2:8000/api',
-      ],
       if (_apiBaseUrlOverride.isEmpty &&
           !kIsWeb &&
           defaultTargetPlatform != TargetPlatform.android)
