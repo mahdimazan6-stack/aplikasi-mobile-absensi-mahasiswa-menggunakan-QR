@@ -13,12 +13,16 @@ class AuthApiController extends Controller
 {
     public function login(Request $request): JsonResponse
     {
-        $request->validate([
-            'nim' => ['required', 'string'],
+        $credentials = $request->validate([
+            'identifier' => ['required_without:nim', 'string'],
+            'nim' => ['required_without:identifier', 'string'],
             'password' => ['required', 'string'],
         ]);
 
-        $user = User::where('nim', $request->nim)->first();
+        $identifier = trim($credentials['identifier'] ?? $credentials['nim']);
+        $user = User::where('nim', $identifier)
+            ->orWhere('email', $identifier)
+            ->first();
 
         if (
             ! $user
