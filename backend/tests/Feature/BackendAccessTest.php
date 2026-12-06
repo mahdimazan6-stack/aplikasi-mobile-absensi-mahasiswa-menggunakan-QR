@@ -64,6 +64,25 @@ class BackendAccessTest extends TestCase
         $this->assertAuthenticated();
     }
 
+    public function test_api_login_accepts_an_email_identifier(): void
+    {
+        User::factory()->create([
+            'email' => 'student@example.com',
+            'nim' => '3312511004',
+            'password' => Hash::make('correct-password'),
+            'role' => 'mahasiswa',
+        ]);
+
+        $this->postJson('/api/login', [
+            'identifier' => 'student@example.com',
+            'password' => 'correct-password',
+        ])
+            ->assertOk()
+            ->assertJsonPath('user.nim', '3312511004')
+            ->assertJsonPath('user.role', 'mahasiswa')
+            ->assertJsonStructure(['token', 'user' => ['name', 'nim', 'role']]);
+    }
+
     public function test_admin_can_manage_accounts_and_course_rosters(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
