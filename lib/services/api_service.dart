@@ -23,11 +23,10 @@ class ApiService {
     return 'http://127.0.0.1:8000/api';
   }
 
-  static Future<bool> login(String nim, String password) async {
+  static Future<bool> login(String identifier, String password) async {
     final candidates = [
       if (_apiBaseUrlOverride.isNotEmpty) _apiBaseUrlOverride,
-      if (_apiBaseUrlOverride.isEmpty && kIsWeb)
-        'http://127.0.0.1:8000/api',
+      if (_apiBaseUrlOverride.isEmpty && kIsWeb) 'http://127.0.0.1:8000/api',
       if (_apiBaseUrlOverride.isEmpty &&
           !kIsWeb &&
           defaultTargetPlatform == TargetPlatform.android)
@@ -48,7 +47,10 @@ class ApiService {
                 'Accept': 'application/json',
                 'Content-Type': 'application/json',
               },
-              body: jsonEncode({'nim': nim, 'password': password}),
+              body: jsonEncode({
+                'identifier': identifier,
+                'password': password,
+              }),
             )
             .timeout(const Duration(seconds: 5));
         _activeBaseUrl = candidate;
