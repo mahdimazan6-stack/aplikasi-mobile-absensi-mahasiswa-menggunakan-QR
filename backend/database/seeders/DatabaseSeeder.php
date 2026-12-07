@@ -35,14 +35,51 @@ class DatabaseSeeder extends Seeder
             return;
         }
 
-        $student = User::updateOrCreate(
-            ['nim' => '3312511074'],
+        $mobileStudents = [
             [
-                'name' => 'Mahdi Muhammad',
-                'email' => 'mahdi@example.com',
-                'password' => Hash::make('123456'),
-                'role' => 'mahasiswa',
+                'nim' => '3312511140',
+                'name' => 'Fajar Hari Setiawan',
+                'email' => 'fajar@example.com',
             ],
+            [
+                'nim' => '3312511126',
+                'name' => 'Yoda Pratama Putra',
+                'email' => 'yoda@example.com',
+            ],
+        ];
+        $aiStudents = [
+            [
+                'nim' => '3312511072',
+                'name' => 'Muhammad Mirza Faaris',
+                'email' => 'mirza@example.com',
+            ],
+            [
+                'nim' => '3312511074',
+                'name' => 'Robi Akraman',
+                'email' => 'robi@example.com',
+            ],
+        ];
+
+        $seedStudents = fn (array $students): array => array_map(
+            fn (array $student): User => User::updateOrCreate(
+                ['nim' => $student['nim']],
+                [
+                    ...$student,
+                    'password' => Hash::make('123456'),
+                    'role' => 'mahasiswa',
+                    'is_active' => true,
+                    'api_token' => null,
+                ],
+            ),
+            $students,
+        );
+        $mobileStudentIds = array_map(
+            fn (User $student) => $student->getKey(),
+            $seedStudents($mobileStudents),
+        );
+        $aiStudentIds = array_map(
+            fn (User $student) => $student->getKey(),
+            $seedStudents($aiStudents),
         );
 
         $lecturer = User::updateOrCreate(
@@ -56,7 +93,7 @@ class DatabaseSeeder extends Seeder
         );
 
         $courses = [
-            ['code' => 'MOBILE', 'name' => 'Mata Kuliah Pilihan Mobile', 'day' => 'Senin', 'time' => '19:00 - 22:00', 'room' => 'Gedung Utama', 'kelas' => 'GU-706'],
+            ['code' => 'MOBILE', 'name' => 'Mata Kuliah Pilihan Mobile', 'day' => 'Senin', 'time' => '19:00 - 22:00', 'room' => 'Gedung Utama', 'kelas' => 'Mobile - GU-706'],
             ['code' => 'IF317', 'name' => 'Interaksi Manusia dan Komputer', 'day' => 'Selasa', 'time' => '19:00 - 22:00', 'room' => 'Gedung Utama', 'kelas' => 'GU-805'],
             ['code' => 'PK1IF', 'name' => 'Pendidikan Agama', 'day' => 'Rabu', 'time' => '18:00 - 20:00', 'room' => 'Online', 'kelas' => 'Zoom Meeting'],
             ['code' => 'IF314', 'name' => 'Proyek Inovasi Agile', 'day' => 'Rabu', 'time' => '20:30 - 23:00', 'room' => 'Gedung Utama', 'kelas' => 'GU-707'],
@@ -67,8 +104,22 @@ class DatabaseSeeder extends Seeder
 
         foreach ($courses as $course) {
             $model = Course::updateOrCreate(['code' => $course['code']], $course);
-            $model->lecturers()->syncWithoutDetaching([$lecturer->id]);
-            $model->students()->syncWithoutDetaching([$student->id]);
+            $model->lecturers()->syncWithoutDetaching([$lecturer->getKey()]);
+            $model->students()->detach($aiStudentIds);
+            $model->students()->syncWithoutDetaching($mobileStudentIds);
         }
+
+        $aiCourse = Course::updateOrCreate(
+            ['code' => 'AI'],
+            [
+                'name' => 'Kecerdasan Buatan (AI)',
+                'day' => 'Senin',
+                'time' => '19:00 - 22:00',
+                'room' => 'Gedung Utama',
+                'kelas' => 'AI',
+            ],
+        );
+        $aiCourse->lecturers()->syncWithoutDetaching([$lecturer->getKey()]);
+        $aiCourse->students()->sync($aiStudentIds);
     }
 }
