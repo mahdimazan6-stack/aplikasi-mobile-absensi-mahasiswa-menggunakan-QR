@@ -20,22 +20,36 @@ class BuatQrPage extends StatefulWidget {
 }
 
 class _BuatQrPageState extends State<BuatQrPage> {
-  static const _opsiDurasi = [30, 60, 300]; // detik
+  static const _opsiDurasi = [900, 1800, 3600]; // detik
 
   Timer? _timer;
   Timer? _attendanceTimer;
+  Timer? _clockTimer;
+  DateTime _now = DateTime.now();
   late Course _course = widget.course;
-  int _durasi = 60;
-  int _sisa = 60;
+  int _durasi = 900;
+  int _sisa = 900;
   bool _aktif = false;
   bool _refreshing = false;
   String _token = '';
   int? _sessionId;
   Future<List<StudentAttendance>>? _attendance;
 
-  String _labelDurasi(int d) => d < 60 ? '$d detik' : '${d ~/ 60} menit';
+  String _labelDurasi(int d) {
+    if (d < 60) return '$d detik';
+    if (d % 3600 == 0) return '${d ~/ 3600} jam';
+    return '${d ~/ 60} menit';
+  }
 
   // ---------- aksi ----------
+
+  @override
+  void initState() {
+    super.initState();
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+  }
 
   Future<void> _pilihMatkul() async {
     if (_aktif) {
@@ -195,6 +209,7 @@ class _BuatQrPageState extends State<BuatQrPage> {
   void dispose() {
     _timer?.cancel();
     _attendanceTimer?.cancel();
+    _clockTimer?.cancel();
     super.dispose();
   }
 
@@ -311,6 +326,8 @@ class _BuatQrPageState extends State<BuatQrPage> {
             spacing: 8,
             runSpacing: 8,
             children: [
+              _InfoChip(Icons.today_outlined, tanggalPanjang(_now)),
+              _InfoChip(Icons.access_time, jam(_now)),
               _InfoChip(Icons.calendar_today_outlined, _course.day),
               _InfoChip(Icons.schedule, _course.time),
               _InfoChip(Icons.meeting_room_outlined, _course.room),
