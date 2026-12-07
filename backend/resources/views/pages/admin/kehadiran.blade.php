@@ -1,9 +1,14 @@
 @extends('layouts.admin')
 
 @section('content')
-    <div class="mb-6">
-        <h1 class="text-2xl font-semibold">Kehadiran</h1>
-        <p class="text-slate-500 text-sm">Rekap kehadiran mahasiswa</p>
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-semibold">Kehadiran</h1>
+            <p class="text-slate-500 text-sm">Rekap kehadiran mahasiswa</p>
+        </div>
+        <a href="{{ route('admin.kehadiran.export') }}" class="inline-flex items-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
+            Ekspor PDF
+        </a>
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border p-6">
