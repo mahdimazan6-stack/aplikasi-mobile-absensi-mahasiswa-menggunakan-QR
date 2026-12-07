@@ -49,6 +49,29 @@ class _MahasiswaDashboardPageState extends State<MahasiswaDashboardPage> {
     });
   }
 
+  Future<void> _pilihMataKuliahScan(List<Course> courses) async {
+    if (courses.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Anda belum terdaftar di mata kuliah mana pun'),
+        ),
+      );
+      return;
+    }
+
+    final course = await showModalBottomSheet<Course>(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
+      ),
+      builder: (_) => _PilihMataKuliahScanSheet(courses: courses),
+    );
+    if (!mounted || course == null) return;
+    _go(context, ScanQrPage(course: course));
+  }
+
   Future<void> _logout() async {
     try {
       await ApiService.logout();
@@ -158,7 +181,7 @@ class _MahasiswaDashboardPageState extends State<MahasiswaDashboardPage> {
                           label: 'SCAN QR CODE',
                           icon: Icons.qr_code_scanner,
                           height: 48,
-                          onPressed: () => _go(context, const ScanQrPage()),
+                          onPressed: () => _pilihMataKuliahScan(data.courses),
                         ),
                       ],
                     ),
@@ -263,4 +286,55 @@ class _DashboardData {
     required this.courses,
     required this.history,
   });
+}
+
+class _PilihMataKuliahScanSheet extends StatelessWidget {
+  final List<Course> courses;
+
+  const _PilihMataKuliahScanSheet({required this.courses});
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Pilih Mata Kuliah',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'QR absensi hanya berlaku untuk mata kuliah yang dipilih.',
+              style: TextStyle(color: Colors.grey, fontSize: 12),
+            ),
+            const SizedBox(height: 12),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 420),
+              child: ListView.separated(
+                shrinkWrap: true,
+                itemCount: courses.length,
+                separatorBuilder: (_, _) => const Divider(height: 1),
+                itemBuilder: (context, index) {
+                  final course = courses[index];
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.school_outlined),
+                    title: Text(course.name),
+                    subtitle: Text(
+                      'Kelas ${course.kelas} • ${course.day}, ${course.time}',
+                    ),
+                    onTap: () => Navigator.pop(context, course),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
