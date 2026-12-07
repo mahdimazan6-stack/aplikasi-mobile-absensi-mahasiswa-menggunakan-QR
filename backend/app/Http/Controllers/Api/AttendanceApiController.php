@@ -167,6 +167,7 @@ class AttendanceApiController extends Controller
     {
         $validated = $request->validate([
             'qr_token' => ['required', 'string'],
+            'course_id' => ['required', 'integer', 'exists:courses,id'],
         ]);
 
         $user = $request->user();
@@ -183,6 +184,12 @@ class AttendanceApiController extends Controller
             if (! $session || $session->ended_at || $session->expires_at->isPast()) {
                 return null;
             }
+
+            abort_unless(
+                (int) $session->course_id === (int) $validated['course_id'],
+                422,
+                'QR bukan untuk mata kuliah yang dipilih'
+            );
 
             abort_unless(
                 $session->students()->whereKey($user->id)->exists(),
