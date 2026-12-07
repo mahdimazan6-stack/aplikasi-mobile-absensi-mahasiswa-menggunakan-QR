@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -19,11 +21,16 @@ class DosenDashboardPage extends StatefulWidget {
 
 class _DosenDashboardPageState extends State<DosenDashboardPage> {
   late Future<_DashboardData> _dashboard;
+  Timer? _clockTimer;
+  DateTime _now = DateTime.now();
 
   @override
   void initState() {
     super.initState();
     _loadDashboard();
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
   }
 
   void _loadDashboard() {
@@ -60,6 +67,12 @@ class _DosenDashboardPageState extends State<DosenDashboardPage> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Gagal logout: $error')));
     }
+  }
+
+  @override
+  void dispose() {
+    _clockTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -131,12 +144,25 @@ class _DosenDashboardPageState extends State<DosenDashboardPage> {
                             color: AppColors.ink,
                           ),
                         ),
-                        Text(
-                          tanggalPanjang(DateTime.now()),
-                          style: const TextStyle(
-                            color: Colors.grey,
-                            fontSize: 12,
-                          ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              tanggalPanjang(_now),
+                              style: const TextStyle(
+                                color: Colors.grey,
+                                fontSize: 12,
+                              ),
+                            ),
+                            Text(
+                              jam(_now),
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
