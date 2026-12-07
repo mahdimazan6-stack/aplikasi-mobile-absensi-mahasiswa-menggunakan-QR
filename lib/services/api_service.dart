@@ -199,11 +199,20 @@ class ApiService {
         .toList();
   }
 
-  static Future<bool> scanQr(String qrToken) async {
+  static Future<bool> scanQr(String qrToken, String courseId) async {
+    final id = int.tryParse(courseId);
+    if (id == null) {
+      throw ArgumentError.value(
+        courseId,
+        'courseId',
+        'ID mata kuliah tidak valid',
+      );
+    }
+
     final response = await http.post(
       Uri.parse('$baseUrl/attendance/scan'),
       headers: await _authorizedHeaders(json: true),
-      body: jsonEncode({'qr_token': qrToken}),
+      body: jsonEncode({'qr_token': qrToken, 'course_id': id}),
     );
 
     if (response.statusCode == 201) return true;
