@@ -33,6 +33,7 @@ Route::middleware('auth')->group(function () {
             ->except(['show'])
             ->parameters(['mata-kuliah' => 'course']);
         Route::get('/kehadiran', [KehadiranController::class, 'index'])->name('kehadiran.index');
+        Route::get('/kehadiran/export', [KehadiranController::class, 'export'])->name('kehadiran.export');
 
         Route::get('/izin', [IzinController::class, 'index'])->name('izin.index');
         Route::post('/izin/{leaveRequest}/approve', [IzinController::class, 'approve'])->name('izin.approve');
