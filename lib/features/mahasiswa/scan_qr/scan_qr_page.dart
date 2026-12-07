@@ -2,8 +2,12 @@ import 'package:absensi_mahasiswa/services/api_service.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../../shared/models/models.dart';
+
 class ScanQrPage extends StatefulWidget {
-  const ScanQrPage({super.key});
+  final Course course;
+
+  const ScanQrPage({super.key, required this.course});
 
   @override
   State<ScanQrPage> createState() => _ScanQrPageState();
@@ -25,14 +29,14 @@ class _ScanQrPageState extends State<ScanQrPage> {
 
   Future<void> _kirimAbsensi(String qrToken) async {
     try {
-      final berhasil = await ApiService.scanQr(qrToken);
+      final berhasil = await ApiService.scanQr(qrToken, widget.course.id);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             berhasil
                 ? 'Absensi berhasil disimpan'
-                : 'QR tidak valid, kedaluwarsa, atau sudah digunakan',
+                : 'QR tidak sesuai dengan ${widget.course.name}, kedaluwarsa, atau sudah digunakan',
           ),
         ),
       );
@@ -85,6 +89,21 @@ class _ScanQrPageState extends State<ScanQrPage> {
       body: Column(
         children: [
           const SizedBox(height: 22),
+          Text(
+            widget.course.name,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF19345B),
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Kelas ${widget.course.kelas}',
+            style: const TextStyle(color: Colors.grey),
+          ),
+          const SizedBox(height: 14),
           const Text(
             'Arahkan kamera ke QR Code absensi',
             style: TextStyle(
