@@ -83,6 +83,125 @@ class BackendAccessTest extends TestCase
             ->assertJsonStructure(['token', 'user' => ['name', 'nim', 'role']]);
     }
 
+    public function test_seeded_ai_and_mobile_students_can_only_access_their_courses(): void
+    {
+        $this->seed();
+
+        $students = [
+            ['nim' => '3312511072', 'name' => 'Muhammad Mirza Faaris', 'course' => 'AI'],
+            ['nim' => '3312511074', 'name' => 'Robi Akraman', 'course' => 'AI'],
+            ['nim' => '3312511140', 'name' => 'Fajar Hari Setiawan', 'course' => 'MOBILE'],
+            ['nim' => '3312511126', 'name' => 'Yoda Pratama Putra', 'course' => 'MOBILE'],
+        ];
+
+        foreach ($students as $student) {
+            $token = $this->postJson('/api/login', [
+                'identifier' => $student['nim'],
+                'password' => '123456',
+            ])
+                ->assertOk()
+                ->assertJsonPath('user.nim', $student['nim'])
+                ->assertJsonPath('user.name', $student['name'])
+                ->assertJsonPath('user.role', 'mahasiswa')
+                ->json('token');
+
+            $courses = $this->withToken($token)
+                ->getJson('/api/courses')
+                ->assertOk()
+                ->json('courses');
+
+            $this->assertContains(
+                $student['course'],
+                array_column($courses, 'code'),
+            );
+            $this->assertNotContains(
+                $student['course'] === 'AI' ? 'MOBILE' : 'AI',
+                array_column($courses, 'code'),
+            );
+            $assignedCourse = collect($courses)->firstWhere('code', $student['course']);
+            $this->assertSame(
+                $student['course'] === 'AI' ? 'AI' : 'Mobile - GU-706',
+                $assignedCourse['kelas'],
+            );
+            if ($student['course'] === 'AI') {
+                $this->assertSame(['AI'], array_column($courses, 'code'));
+            }
+        }
+    }
+
+    public function test_students_cannot_scan_an_attendance_qr_for_another_class(): void
+    {
+        $this->seed();
+
+        $aiCourse = Course::where('code', 'AI')->firstOrFail();
+        $mobileCourse = Course::where('code', 'MOBILE')->firstOrFail();
+        $lecturer = User::where('nim', '3312511138')->firstOrFail();
+        $aiStudent = User::where('nim', '3312511072')->firstOrFail();
+        $mobileStudent = User::where('nim', '3312511140')->firstOrFail();
+
+        $aiSession = AttendanceSession::create([
+            'course_id' => $aiCourse->id,
+            'lecturer_id' => $lecturer->id,
+            'qr_token' => str_repeat('g', 64),
+            'expires_at' => now()->addMinutes(5),
+        ]);
+        $aiSession->students()->attach($aiCourse->students()->pluck('users.id'));
+
+        $mobileSession = AttendanceSession::create([
+            'course_id' => $mobileCourse->id,
+            'lecturer_id' => $lecturer->id,
+            'qr_token' => str_repeat('h', 64),
+            'expires_at' => now()->addMinutes(5),
+        ]);
+        $mobileSession->students()->attach($mobileCourse->students()->pluck('users.id'));
+
+        $aiToken = $this->postJson('/api/login', [
+            'identifier' => $aiStudent->nim,
+            'password' => '123456',
+        ])->assertOk()->json('token');
+        $mobileToken = $this->postJson('/api/login', [
+            'identifier' => $mobileStudent->nim,
+            'password' => '123456',
+        ])->assertOk()->json('token');
+
+        $this->withToken($aiToken)
+            ->postJson('/api/attendance/scan', [
+                'qr_token' => $mobileSession->qr_token,
+                'course_id' => $aiCourse->id,
+            ])
+            ->assertUnprocessable();
+        $this->withToken($aiToken)
+            ->postJson('/api/attendance/scan', [
+                'qr_token' => $mobileSession->qr_token,
+                'course_id' => $mobileCourse->id,
+            ])
+            ->assertForbidden();
+        $this->withToken($mobileToken)
+            ->postJson('/api/attendance/scan', [
+                'qr_token' => $aiSession->qr_token,
+                'course_id' => $mobileCourse->id,
+            ])
+            ->assertUnprocessable();
+        $this->withToken($mobileToken)
+            ->postJson('/api/attendance/scan', [
+                'qr_token' => $aiSession->qr_token,
+                'course_id' => $aiCourse->id,
+            ])
+            ->assertForbidden();
+        $this->withToken($aiToken)
+            ->postJson('/api/attendance/scan', [
+                'qr_token' => $aiSession->qr_token,
+                'course_id' => $aiCourse->id,
+            ])
+            ->assertCreated();
+        $this->withToken($mobileToken)
+            ->postJson('/api/attendance/scan', [
+                'qr_token' => $mobileSession->qr_token,
+                'course_id' => $mobileCourse->id,
+            ])
+            ->assertCreated();
+    }
+
     public function test_admin_can_manage_accounts_and_course_rosters(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
@@ -125,6 +244,43 @@ class BackendAccessTest extends TestCase
         $this->assertTrue($course->lecturers()->whereKey($lecturer->id)->exists());
         $this->assertTrue($course->students()->whereKey($student->id)->exists());
         $this->actingAs($admin)->get(route('admin.mata-kuliah.edit', $course))->assertOk();
+    }
+
+    public function test_admin_can_export_attendance_as_pdf_but_students_cannot(): void
+    {
+        $student = User::factory()->create(['role' => 'mahasiswa']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $lecturer = User::factory()->create(['role' => 'dosen']);
+        $course = Course::create([
+            'code' => 'IF107',
+            'name' => 'Pemrograman Web',
+            'day' => 'Senin',
+            'time' => '08:00 - 10:00',
+            'room' => 'A107',
+        ]);
+        $session = AttendanceSession::create([
+            'course_id' => $course->id,
+            'lecturer_id' => $lecturer->id,
+            'qr_token' => str_repeat('f', 64),
+            'expires_at' => now(),
+        ]);
+        $session->attendances()->create([
+            'student_id' => $student->id,
+            'status' => 'hadir',
+            'attended_at' => now(),
+        ]);
+
+        $this->actingAs($student)
+            ->get(route('admin.kehadiran.export'))
+            ->assertForbidden();
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.kehadiran.export'))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        $this->assertStringStartsWith('%PDF-', $response->getContent());
+        $this->assertStringContainsString('rekap-kehadiran-', $response->headers->get('content-disposition'));
     }
 
     public function test_login_rejects_an_incorrect_password(): void
@@ -205,10 +361,16 @@ class BackendAccessTest extends TestCase
             ->json('token');
 
         $this->withToken($token)
-            ->postJson('/api/attendance/scan', ['qr_token' => $session->qr_token])
+            ->postJson('/api/attendance/scan', [
+                'qr_token' => $session->qr_token,
+                'course_id' => $course->id,
+            ])
             ->assertCreated();
 
-        $this->postJson('/api/attendance/scan', ['qr_token' => $session->qr_token])
+        $this->postJson('/api/attendance/scan', [
+            'qr_token' => $session->qr_token,
+            'course_id' => $course->id,
+        ])
             ->assertStatus(409);
 
         $this->getJson('/api/attendance/history')
@@ -241,7 +403,10 @@ class BackendAccessTest extends TestCase
         $student->update(['api_token' => hash('sha256', $token)]);
 
         $this->withToken($token)
-            ->postJson('/api/attendance/scan', ['qr_token' => $session->qr_token])
+            ->postJson('/api/attendance/scan', [
+                'qr_token' => $session->qr_token,
+                'course_id' => $course->id,
+            ])
             ->assertForbidden();
     }
 
