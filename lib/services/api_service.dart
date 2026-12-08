@@ -179,6 +179,35 @@ class ApiService {
         .toList();
   }
 
+  static Future<List<int>> exportCourseAttendances(String courseId) async {
+    final id = int.tryParse(courseId);
+    if (id == null) {
+      throw ArgumentError.value(
+        courseId,
+        'courseId',
+        'ID mata kuliah tidak valid',
+      );
+    }
+
+    final response = await http
+        .get(
+          Uri.parse('$baseUrl/attendance/courses/$id/export'),
+          headers: await _authorizedHeaders(),
+        )
+        .timeout(const Duration(seconds: 30));
+    if (response.statusCode != 200) {
+      String message = 'HTTP ${response.statusCode}';
+      try {
+        final data = jsonDecode(response.body);
+        if (data is Map && data['message'] != null) {
+          message = data['message'].toString();
+        }
+      } catch (_) {}
+      throw Exception('Gagal mengekspor rekap ($message).');
+    }
+    return response.bodyBytes;
+  }
+
   static Future<void> endAttendanceSession(int sessionId) async {
     final response = await http.post(
       Uri.parse('$baseUrl/attendance/sessions/$sessionId/end'),
