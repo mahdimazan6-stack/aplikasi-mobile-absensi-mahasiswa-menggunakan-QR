@@ -89,7 +89,8 @@ class BackendAccessTest extends TestCase
 
         $students = [
             ['nim' => '3312511072', 'name' => 'Muhammad Mirza Faaris', 'course' => 'AI'],
-            ['nim' => '3312511074', 'name' => 'Robi Akraman', 'course' => 'AI'],
+            ['nim' => '3312511071', 'name' => 'Robbi Akraman', 'course' => 'AI'],
+            ['nim' => '3312511074', 'name' => 'Mahdi Muhammad Azanusshauti', 'course' => 'MOBILE'],
             ['nim' => '3312511140', 'name' => 'Fajar Hari Setiawan', 'course' => 'MOBILE'],
             ['nim' => '3312511126', 'name' => 'Yoda Pratama Putra', 'course' => 'MOBILE'],
         ];
