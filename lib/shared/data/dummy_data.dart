@@ -3,7 +3,7 @@ import '../models/models.dart';
 
 /// Data contoh. Nanti ganti dengan data dari API / database.
 class DummyData {
-  static const studentName = 'Mahdi Muhammad';
+  static const studentName = 'Mahdi Muhammad Azanusshauti';
   static const studentNim = '3312511074';
   static const lecturerName = 'Dr. Syam';
   static const akunMahasiswa = {'id': '3312511074', 'password': '123456'};
