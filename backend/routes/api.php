@@ -14,6 +14,7 @@ Route::middleware('bearer')->group(function () {
     Route::get('/attendance/sessions/{session}/attendances', [AttendanceApiController::class, 'sessionAttendances']);
     Route::post('/attendance/sessions/{session}/end', [AttendanceApiController::class, 'endSession']);
     Route::get('/attendance/courses/{course}/attendances', [AttendanceApiController::class, 'courseAttendances']);
+    Route::get('/attendance/courses/{course}/export', [AttendanceApiController::class, 'exportCourseAttendances']);
     Route::get('/attendance/history', [AttendanceApiController::class, 'history']);
     Route::post('/attendance/scan', [AttendanceApiController::class, 'scan']);
 });
