@@ -46,17 +46,17 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Yoda Pratama Putra',
                 'email' => 'yoda@example.com',
             ],
+            [
+                'nim' => '3312511074',
+                'name' => 'Mahdi Muhammad Azanusshauti',
+                'email' => 'mahdi@example.com',
+            ],
         ];
         $aiStudents = [
             [
                 'nim' => '3312511072',
                 'name' => 'Muhammad Mirza Faaris',
                 'email' => 'mirza@example.com',
-            ],
-            [
-                'nim' => '3312511074',
-                'name' => 'Mahdi Muhammad Azanusshauti',
-                'email' => 'mahdi@example.com',
             ],
             [
                 'nim' => '3312511071',
