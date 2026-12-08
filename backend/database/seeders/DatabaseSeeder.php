@@ -55,8 +55,13 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'nim' => '3312511074',
-                'name' => 'Robi Akraman',
-                'email' => 'robi@example.com',
+                'name' => 'Mahdi Muhammad Azanusshauti',
+                'email' => 'mahdi@example.com',
+            ],
+            [
+                'nim' => '3312511071',
+                'name' => 'Robbi Akraman',
+                'email' => 'robbi@example.com',
             ],
         ];
 
