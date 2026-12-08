@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_widgets.dart';
@@ -16,6 +20,7 @@ class DaftarKehadiranPage extends StatefulWidget {
 class _DaftarKehadiranPageState extends State<DaftarKehadiranPage> {
   late Course? _course = widget.course;
   late Future<List<StudentAttendance>> _attendances;
+  bool _isExporting = false;
 
   @override
   void initState() {
@@ -32,6 +37,32 @@ class _DaftarKehadiranPageState extends State<DaftarKehadiranPage> {
 
   void _info(String msg) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+
+  Future<void> _exportRekap() async {
+    final course = _course;
+    if (course == null || _isExporting) return;
+
+    setState(() => _isExporting = true);
+    try {
+      final bytes = await ApiService.exportCourseAttendances(course.id);
+      final directory = await getTemporaryDirectory();
+      final safeCode = course.id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      final filename =
+          'rekap-$safeCode-${DateTime.now().millisecondsSinceEpoch}.pdf';
+      final file = File('${directory.path}${Platform.pathSeparator}$filename');
+      await file.writeAsBytes(bytes, flush: true);
+
+      await Share.shareXFiles(
+        [XFile(file.path, mimeType: 'application/pdf')],
+        subject: 'Rekap Kehadiran ${course.name}',
+        text: 'Rekap kehadiran ${course.name}',
+      );
+    } catch (error) {
+      if (mounted) _info('Gagal mengekspor rekap: $error');
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
 
   Future<void> _pilihMatkul() async {
     try {
@@ -242,8 +273,7 @@ class _DaftarKehadiranPageState extends State<DaftarKehadiranPage> {
                       PrimaryButton(
                         label: 'EXPORT REKAP',
                         icon: Icons.download_outlined,
-                        onPressed: () =>
-                            _info('Fitur ekspor belum tersedia di backend'),
+                        onPressed: _isExporting ? null : _exportRekap,
                       ),
                     ],
                   ),
