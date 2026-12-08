@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class BackendAccessTest extends TestCase
@@ -128,6 +129,21 @@ class BackendAccessTest extends TestCase
                 $this->assertSame(['AI'], array_column($courses, 'code'));
             }
         }
+    }
+
+    public function test_lecturer_can_export_course_attendance_as_pdf(): void
+    {
+        $this->seed();
+
+        $lecturer = User::where('nim', '3312511138')->firstOrFail();
+        $course = Course::where('code', 'MOBILE')->firstOrFail();
+        $token = Str::random(64);
+        $lecturer->update(['api_token' => hash('sha256', $token)]);
+
+        $this->withHeaders(['Authorization' => "Bearer {$token}"])
+            ->get("/api/attendance/courses/{$course->id}/export")
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
     }
 
     public function test_students_cannot_scan_an_attendance_qr_for_another_class(): void
