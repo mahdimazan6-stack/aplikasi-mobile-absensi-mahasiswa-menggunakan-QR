@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\AttendanceSession;
 use App\Models\Course;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -94,6 +95,30 @@ class AttendanceApiController extends Controller
             ->get();
 
         return response()->json(['attendances' => $attendances]);
+    }
+
+    public function exportCourseAttendances(Request $request, Course $course)
+    {
+        abort_unless($request->user()->role === 'dosen', 403);
+        abort_unless($course->lecturers()->whereKey($request->user()->id)->exists(), 403);
+
+        $attendances = Attendance::with(['student', 'session'])
+            ->whereHas('session', fn ($query) => $query
+                ->where('course_id', $course->id)
+                ->where('lecturer_id', $request->user()->id))
+            ->latest('created_at')
+            ->get();
+
+        $pdf = Pdf::loadView('pages.admin.kehadiran-dosen-pdf', [
+            'course' => $course,
+            'attendances' => $attendances,
+            'generatedAt' => now(),
+        ])
+            ->setPaper('a4', 'landscape');
+
+        $filename = 'rekap-' . str($course->code)->slug() . '-' . now()->format('Ymd-His') . '.pdf';
+
+        return $pdf->download($filename);
     }
 
     public function endSession(Request $request, AttendanceSession $session): JsonResponse
