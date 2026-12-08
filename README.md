@@ -58,7 +58,9 @@ development:
 
 | Role | NIM | Password |
 | --- | --- | --- |
-| Mahasiswa | `3312511074` | `123456` |
+| Mahasiswa - Muhammad Mirza Faaris | `3312511072` | `123456` |
+| Mahasiswa - Mahdi Muhammad Azanusshauti | `3312511074` | `123456` |
+| Mahasiswa - Robbi Akraman | `3312511071` | `123456` |
 | Dosen | `3312511138` | `123456` |
 
 Do not use these demo credentials in production.
